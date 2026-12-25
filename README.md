@@ -37,3 +37,7 @@ python3 -m http.server 8000
 ```
 
 Bibliotecas: [Three.js](https://threejs.org) 0.147, [jsPDF](https://github.com/parallax/jsPDF) 2.5.1 e ícones [Lucide](https://lucide.dev).
+
+---
+
+Desenvolvido por [Maiê® Design](https://maiedesign.com.br/)
