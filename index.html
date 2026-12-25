@@ -359,7 +359,7 @@ function sortear(){
   espera=null;pausado=false;calar();som.liga();
   if(scrollY>60&&matchMedia('(max-width:999px),(max-height:560px)').matches)scrollTo({top:0,behavior:calmo?'auto':'smooth'});
   const rampa=.5,freio=1.7,saida=1.5,giro=S.cfg.giro,peso=rampa/2+giro+freio/2,ritmo=S.cfg.veloc*(calmo?.5:1),base=3.3*ritmo;
-  D={n:r[aleatorio(r.length)],t:0,rampa,giro,freio,saida,ritmo,w:2*Math.PI*Math.max(1,Math.round(base*peso/(2*Math.PI)))/peso};
+  D={n:r[aleatorio(r.length)],t:0,vel:0,fase:'gira',k:0,rampa,giro,freio,saida,ritmo,w:2*Math.PI*Math.max(1,Math.round(base*peso/(2*Math.PI)))/peso};
   globo?.comeca(D);desenha();
 }
 function avanca(dt){
@@ -690,7 +690,7 @@ function criaGlobo(){
         tg.set(0,-om*b.p.z*h,om*b.p.y*h);u.copy(b.p).sub(b.q).sub(tg);u.addScaledVector(d,-u.dot(d));b.p.addScaledVector(u,-(vel>.05?.16:.07));
         b.w.copy(d).cross(u).multiplyScalar(-1/(r*h))}}}
     let mx=0;
-    for(let i=0;i<N;i++){const b=B[i];b.v.copy(b.p).sub(b.q).divideScalar(h);const am=vel>.05?.999:.985;b.v.multiplyScalar(am);const s=b.v.length();if(s>14)b.v.multiplyScalar(14/s);mx=Math.max(mx,s);
+    for(let i=0;i<N;i++){const b=B[i];if(!Number.isFinite(b.p.x+b.p.y+b.p.z+b.v.x+b.m.quaternion.x)){solta(b);b.v.set(0,0,0);b.w.set(0,0,0);b.q.copy(b.p);continue}b.v.copy(b.p).sub(b.q).divideScalar(h);const am=vel>.05?.999:.985;b.v.multiplyScalar(am);const s=b.v.length();if(s>14)b.v.multiplyScalar(14/s);mx=Math.max(mx,s);
       if(vel<.05)b.w.multiplyScalar(Math.min(1,s*1.2)*.98);const w=Math.min(b.w.length(),16);if(w>.05){qd.setFromAxisAngle(u.copy(b.w).normalize(),w*h);b.m.quaternion.premultiply(qd)}}
     return mx;
   }
