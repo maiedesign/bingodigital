@@ -392,31 +392,35 @@ const synth=window.speechSynthesis;
 const vozes=()=>(synth?.getVoices()||[]).filter(v=>/^pt/i.test(v.lang)).sort((a,b)=>nota(b)-nota(a));
 // vozes neurais primeiro, robóticas por último
 const nota=v=>(/br/i.test(v.lang)?10:0)+(/natural|neural|premium|enhanced|aprimorad|online|siri/i.test(v.name)?6:/google/i.test(v.name)?4:/espeak|compact|eloquence/i.test(v.name+v.voiceURI)?-4:0);
+// padrão: a voz "Google português do Brasil", que vem com o Chrome
+const vozGoogle=vs=>vs.find(v=>/google/i.test(v.name)&&/^pt[-_]br/i.test(v.lang));
 const HUMANAS=[['buttery','Humanizada 1, macia'],['airy','Humanizada 2, leve'],['glassy','Humanizada 3, clara'],['rounded','Humanizada 4, encorpada']];
 function calar(){falando++;try{synth?.cancel()}catch{}try{tts?.stop()}catch{}som.abaixa(false)}
 function anuncia(n,texto){
   calar();const id=falando,tx=texto||frase(n),vs=vozes();
-  const escolha=S.cfg.vozNome,v=vs.find(v=>v.voiceURI===escolha),humana=tts&&!v&&S.cfg.vol>0;
+  const escolha=S.cfg.vozNome,v=vs.find(v=>v.voiceURI===escolha)||(escolha?null:vozGoogle(vs)),humana=tts&&!v&&S.cfg.vol>0;
   som.abaixa(true);
   return new Promise(ok=>{
     let feito=false;const fim=()=>{if(feito)return;feito=true;if(id===falando)som.abaixa(false);ok()};
     setTimeout(fim,14000);
-    const aparelho=()=>{
+    const aparelho=reserva=>{
       if(feito||id!==falando)return fim();
       if(!synth||!window.SpeechSynthesisUtterance){toast('Este navegador não tem narração por voz.');return fim()}
-      const w=v||vs[0],u=anuncia.u=new SpeechSynthesisUtterance(tx);u.lang=w?.lang||'pt-BR';if(w)u.voice=w;u.volume=S.cfg.vol;u.rate=S.cfg.ritmo;u.onend=u.onerror=fim;synth.speak(u)};
+      const w=reserva||v||vs[0],u=anuncia.u=new SpeechSynthesisUtterance(tx);u.lang=w?.lang||'pt-BR';if(w)u.voice=w;u.volume=S.cfg.vol;u.rate=S.cfg.ritmo;u.onend=fim;
+      // sem internet a voz do Google falha: tenta uma voz instalada no aparelho
+      u.onerror=e=>{const l=!reserva&&w&&!w.localService&&/network|synthesis|unavailable/.test(e?.error||'')&&vs.find(x=>x.localService);l?aparelho(l):fim()};synth.speak(u)};
     if(humana){const voz=escolha.startsWith('h:')?escolha.slice(2):'buttery';
       tts.speak(tx,{voice:voz,language:'pt-BR',rate:S.cfg.ritmo}).then(fim,e=>/stop/i.test(e?.code||'')?fim():aparelho())}
-    else setTimeout(aparelho,70);
+    else setTimeout(()=>aparelho(),70);
   });
 }
 function listaVozes(){
-  const s=$('aVoz'),vs=vozes();s.replaceChildren(new Option('Automática (a mais natural)',''));
+  const s=$('aVoz'),vs=vozes();s.replaceChildren(new Option(vozGoogle(vs)?'Padrão (Google português do Brasil)':'Padrão (a melhor disponível aqui)',''));
   const g=(nome,ops)=>{if(!ops.length)return;const o=document.createElement('optgroup');o.label=nome;ops.forEach(([v,t])=>o.append(new Option(t,v)));s.append(o)};
   if(tts)g('Vozes humanizadas (internet)',HUMANAS.map(([v,t])=>['h:'+v,t]));
   g('Vozes deste aparelho',vs.map(v=>[v.voiceURI,`${v.name} (${v.lang})`]));
   s.value=S.cfg.vozNome;if(s.selectedIndex<0)s.value='';
-  $('vozDica').textContent=tts?'As humanizadas precisam de internet. Se falharem, a voz do aparelho assume. O volume delas é o do computador.':vs.length?'As vozes humanizadas não estão disponíveis aqui; o bingo usa a melhor voz do aparelho.':'Este aparelho não tem voz em português instalada. Instale uma nas configurações de idioma do sistema.';
+  $('vozDica').textContent=vozGoogle(vs)?'A voz do Google precisa de internet. Sem conexão, o bingo usa uma voz instalada no aparelho.':(vs.length||tts?'A voz padrão, Google português do Brasil, só existe no Chrome para computador. Aqui o bingo usa '+(tts?'uma voz humanizada.':'a melhor voz do aparelho.'):'Este aparelho não tem voz em português instalada. Abra no Chrome ou instale uma nas configurações de idioma do sistema.');
 }
 if(synth)synth.onvoiceschanged=listaVozes;
 

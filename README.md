@@ -26,7 +26,7 @@ Abra o site, escolha o tema e a modalidade e clique em **Iniciar partida**.
 | R | Repetir o áudio |
 | F | Modo apresentação |
 
-As partidas ficam salvas apenas no navegador em que foram feitas. A página precisa de internet para carregar o globo, as fontes e o gerador de PDF. A narração usa as vozes em português instaladas no aparelho.
+As partidas ficam salvas apenas no navegador em que foram feitas. A página precisa de internet para carregar o globo, as fontes e o gerador de PDF. A voz padrão da narração é a "Google português do Brasil", disponível no Chrome para computador; nos outros navegadores, o bingo usa a melhor voz em português do aparelho.
 
 ## Desenvolvimento
 
