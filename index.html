@@ -256,7 +256,7 @@ const CORES=[['#e23d4b','#fff'],['#f6f4ea','#14183a'],['#2f7de0','#fff'],['#38b5
 const LETRAS='BINGO', DIZ={B:'Bê',I:'I',N:'Ene',G:'Gê',O:'Ó'};
 const novaPartida=(nome='Bingo Digital',modo=75,cartela=24)=>({id:Date.now(),nome,modo,cartela,inicio:Date.now(),bolas:[]});
 const PADRAO={1:'Começou o jogo / Ronco do porco',2:'Um patinho na lagoa',6:'Meia dúzia',8:'Violão sem braço / Biscoito',9:'Pingo no pé, nove que é',10:'Craque de bola / Camisa do Pelé',11:'Dois palitos',12:'Uma dúzia',15:'Menina moça / Debutante',22:'Dois patinhos na lagoa',23:'Urso / Meio-dia menos um',24:'Véspera de Natal',25:'Natal',31:'Preparem os fogos (véspera de Ano Novo)',32:'Dentes na boca',33:'Idade de Cristo',37:'Temperatura do corpo / Febre',44:'Bico de pato',45:'Segundo tempo',50:'Meio século',51:'Uma boa ideia',60:'Meia idade / Sessentão',65:'Aposentado',66:'Meia meia',75:'Terminou o jogo / Fim da linha'};
-let S={partida:novaPartida(),passadas:[],iniciado:false,cfg:{tema:'marinho',voz:true,fx:true,musica:false,auto:false,vol:.9,frase:'letra',vozNome:'',ritmo:.95,giro:4,veloc:1,intervalo:6,pedras:true,apelidos:{},enfeites:true,vozV:2}};
+let S={partida:novaPartida(),passadas:[],iniciado:false,cfg:{tema:'marinho',voz:true,fx:true,musica:false,auto:false,vol:.9,frase:'letra',vozNome:'',ritmo:.95,giro:2,giroV:2,veloc:1,intervalo:6,pedras:true,apelidos:{},enfeites:true,vozV:2}};
 let D=null, pausado=false, espera=null, falando=0, globo=null, baixar=null, tts=null;
 
 const grupo=(n,m=S.partida.modo)=>Math.floor((n-1)/15)%6;
@@ -736,7 +736,7 @@ function quadro(t){
 }
 function inicia(d){
   let g=d?.S;if(!g)try{g=JSON.parse(localStorage.getItem(KEY))}catch{}
-  if(g?.partida?.bolas)S={...S,...g,cfg:{...S.cfg,...g.cfg,auto:false,vozV:2,...(g.cfg?.vozV===2?{}:{vozNome:''})}};
+  if(g?.partida?.bolas)S={...S,...g,cfg:{...S.cfg,...g.cfg,auto:false,vozV:2,...(g.cfg?.vozV===2?{}:{vozNome:''}),giroV:2,...(g.cfg?.giroV!==2&&g.cfg?.giro===4?{giro:2}:{})}};
   montaGrade();desenha();listaVozes();requestAnimationFrame(quadro);if(!S.iniciado)abreNova();
   Promise.all([script('https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js'),document.fonts?.load('70px "Lilita One"').catch(()=>{})]).then(()=>{globo=criaGlobo();if(D)D.t=0;desenhaAuto()}).catch(e=>{console.error(e);$('globo').dataset.sem='O globo 3D não abriu neste aparelho. O sorteio funciona normalmente.';desenhaAuto()});
 }
