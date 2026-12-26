@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bingo Digital</title>
+<title>Bingo Digital: globo de bingo online grátis</title>
 <meta name="description" content="Globo de bingo digital em 3D, com narração, pedras cantadas, painel de números e temas de festa.">
-<meta property="og:title" content="Bingo Digital">
+<meta property="og:title" content="Bingo Digital: globo de bingo online grátis">
 <meta property="og:description" content="Globo de bingo digital em 3D, com narração, pedras cantadas, painel de números e temas de festa.">
 <meta property="og:url" content="https://maiedesign.github.io/bingodigital/">
 <meta property="og:type" content="website">
@@ -25,7 +25,7 @@
     if(pronto)return;pronto=true;
     gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted'});
     gtag('js',new Date());
-    gtag('set',{page_title:'Bingo Digital',page_location:location.origin+location.pathname});
+    gtag('set',{page_title:'Bingo Digital: globo de bingo online grátis',page_location:location.origin+location.pathname});
     gtag('config',ID,{allow_google_signals:false,allow_ad_personalization_signals:false});
     fila.forEach(([n,p])=>gtag('event',n,p));fila=[];
     const s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+ID;document.head.append(s);
@@ -514,7 +514,7 @@ function cabeNome(){
 let largNome=0;const obNome=new ResizeObserver(()=>{const w=$('nome').clientWidth;if(w!==largNome){largNome=w;cabeNome()}});obNome.observe($('nome'));document.fonts?.ready.then(cabeNome);
 function desenha(){
   const p=S.partida,b=p.bolas,u=b.at(-1),cfg=S.cfg,acabou=b.length>=p.modo;
-  if($('nome').textContent!==p.nome){$('nome').textContent=p.nome;cabeNome()}document.title=window.medir?'Bingo Digital':p.nome;aplicaTema();$('globo').classList.toggle('ocupado',!!D||acabou);$('globo').title=D||acabou?'':'Clique para sortear';
+  if($('nome').textContent!==p.nome){$('nome').textContent=p.nome;cabeNome()}if(!window.medir)document.title=p.nome;aplicaTema();$('globo').classList.toggle('ocupado',!!D||acabou);$('globo').title=D||acabou?'':'Clique para sortear';
   $('ultimo').classList.toggle('girando',!!D);
   $('rotulo').textContent=D?(pausado?'Globo pausado':'Girando…'):'Último número';
   $('letra').innerHTML=u&&letra(u)?`<span>${letra(u)}</span>`:'';$('letra').style.cssText=u?cor(u):'';$('letra').setAttribute('aria-label',u?'Letra '+letra(u):'');$('letra').hidden=p.modo===90;
