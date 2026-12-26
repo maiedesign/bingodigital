@@ -395,25 +395,46 @@ const nota=v=>(/br/i.test(v.lang)?10:0)+(/natural|neural|premium|enhanced|aprimo
 // padrão: a voz "Google português do Brasil", que vem com o Chrome
 const vozGoogle=vs=>vs.find(v=>/google/i.test(v.name)&&/^pt[-_]br/i.test(v.lang));
 const HUMANAS=[['buttery','Humanizada 1, macia'],['airy','Humanizada 2, leve'],['glassy','Humanizada 3, clara'],['rounded','Humanizada 4, encorpada']];
-function calar(){falando++;try{synth?.cancel()}catch{}try{tts?.stop()}catch{}som.abaixa(false)}
+// devolve true se havia fala para cortar: cancelar à toa faz o celular engolir a fala seguinte
+function calar(){falando++;let c=false;try{if(synth&&(synth.speaking||synth.pending)){synth.cancel();c=true}}catch{}try{if(ttsFala)tts?.stop()}catch{}ttsFala=false;som.abaixa(false);return c}
+let ttsFala=false,liberada=false;
+// o celular só deixa a página falar depois de uma fala iniciada dentro de um toque
+function libera(){if(liberada||!synth||!window.SpeechSynthesisUtterance)return;try{synth.resume();if(!synth.speaking&&!synth.pending){const u=libera.u=new SpeechSynthesisUtterance(' ');u.volume=0;u.lang='pt-BR';synth.speak(u)}}catch{}}
+document.addEventListener('click',()=>{libera();mantemAcesa()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;liberada=false;try{synth?.resume()}catch{}som.acorda();mantemAcesa()});
+// tela acesa no automático e na apresentação: com a tela apagada o celular corta o som
+let trava=null;
+async function mantemAcesa(){const quer=S.cfg.auto||document.documentElement.classList.contains('show');
+  try{if(quer&&!trava&&navigator.wakeLock&&!document.hidden){trava=await navigator.wakeLock.request('screen');trava.addEventListener('release',()=>trava=null)}else if(!quer&&trava){await trava.release();trava=null}}catch{trava=null}}
 function anuncia(n,texto){
-  calar();const id=falando,tx=texto||frase(n),vs=vozes();
+  const cortou=calar(),id=falando,tx=texto||frase(n),vs=vozes();
   const escolha=S.cfg.vozNome,v=vs.find(v=>v.voiceURI===escolha)||(escolha?null:vozGoogle(vs)),humana=tts&&!v&&S.cfg.vol>0;
   som.abaixa(true);
   return new Promise(ok=>{
-    let feito=false;const fim=()=>{if(feito)return;feito=true;if(id===falando)som.abaixa(false);ok()};
-    setTimeout(fim,14000);
-    const aparelho=reserva=>{
-      if(feito||id!==falando)return fim();
+    let feito=false,vez=0;const fim=()=>{if(feito)return;feito=true;if(id===falando){som.abaixa(false);ttsFala=false}ok()};
+    setTimeout(fim,18000);
+    const local=vs.find(x=>x.localService),vivo=()=>!feito&&id===falando;
+    // 1ª tentativa com a voz escolhida; se o aparelho não começar a falar, tenta outra voz e, por fim, só o idioma
+    const aparelho=(k=0)=>{
+      if(!vivo())return fim();
       if(!synth||!window.SpeechSynthesisUtterance){toast('Este navegador não tem narração por voz.');return fim()}
-      const w=reserva||v||vs[0],u=anuncia.u=new SpeechSynthesisUtterance(tx);u.lang=w?.lang||'pt-BR';if(w)u.voice=w;u.volume=S.cfg.vol;u.rate=S.cfg.ritmo;u.onend=fim;
-      // sem internet a voz do Google falha: tenta uma voz instalada no aparelho
-      u.onerror=e=>{const l=!reserva&&w&&!w.localService&&/network|synthesis|unavailable/.test(e?.error||'')&&vs.find(x=>x.localService);l?aparelho(l):fim()};synth.speak(u)};
-    if(humana){const voz=escolha.startsWith('h:')?escolha.slice(2):'buttery';
-      tts.speak(tx,{voice:voz,language:'pt-BR',rate:S.cfg.ritmo}).then(fim,e=>/stop/i.test(e?.code||'')?fim():aparelho())}
-    else setTimeout(()=>aparelho(),70);
+      const eu=++vez,w=k===0?v||vs[0]:k===1?local||v||vs[0]:null,u=anuncia.u=new SpeechSynthesisUtterance(tx);
+      u.lang=(w?.lang||'pt-BR').replace('_','-');if(w)u.voice=w;u.volume=S.cfg.vol;u.rate=S.cfg.ritmo;
+      const outra=()=>{if(eu!==vez)return;clearTimeout(vigia);if(!vivo()||k>=2)return fim();vez++;try{synth.cancel()}catch{}setTimeout(()=>aparelho(k+1),300)};
+      const vigia=setTimeout(outra,w&&!w.localService?3000:2000);
+      u.onstart=()=>{if(eu===vez){clearTimeout(vigia);liberada=true}};
+      u.onend=()=>{if(eu===vez){clearTimeout(vigia);fim()}};
+      u.onerror=e=>{if(eu!==vez)return;if(e?.error==='not-allowed'){clearTimeout(vigia);liberada=false;toast('Toque na tela para liberar a voz.');return fim()}outra()};
+      try{synth.resume();synth.speak(u)}catch{outra()}};
+    const depois=()=>cortou||synth?.speaking||synth?.pending?(()=>{try{synth.cancel()}catch{}setTimeout(aparelho,300)})():aparelho();
+    if(humana){
+      let trocou=false;const voz=escolha.startsWith('h:')?escolha.slice(2):'buttery',desiste=()=>{if(trocou||!vivo())return;trocou=true;clearTimeout(rel);try{tts.stop()}catch{}ttsFala=false;depois()};
+      const rel=setTimeout(()=>{if(ttsEstado!=='speaking')desiste()},4000);ttsFala=true;ttsEstado='';
+      tts.speak(tx,{voice:voz,language:'pt-BR',rate:S.cfg.ritmo}).then(()=>{clearTimeout(rel);if(!trocou)fim()},e=>{clearTimeout(rel);if(trocou)return;id===falando&&!/stop/i.test(e?.code||'')?desiste():fim()})}
+    else depois();
   });
 }
+let ttsEstado='';
 function listaVozes(){
   const s=$('aVoz'),vs=vozes();s.replaceChildren(new Option(vozGoogle(vs)?'Padrão (Google português do Brasil)':'Padrão (a melhor disponível aqui)',''));
   const g=(nome,ops)=>{if(!ops.length)return;const o=document.createElement('optgroup');o.label=nome;ops.forEach(([v,t])=>o.append(new Option(t,v)));s.append(o)};
@@ -435,7 +456,8 @@ const som=(()=>{
       mestre=A.createGain();mestre.connect(A.destination);fx=A.createGain();fx.connect(mestre);mus=A.createGain();mus.gain.value=0;mus.connect(mestre);
       ruido=A.createBuffer(1,A.sampleRate*2,A.sampleRate);const d=ruido.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;b=(b+.03*w)/1.03;d[i]=i%2?b*3:w*.12+b*3}
       const s=A.createBufferSource();s.buffer=ruido;s.loop=true;const f=A.createBiquadFilter();f.type='lowpass';f.frequency.value=520;rolo=A.createGain();rolo.gain.value=0;s.connect(f).connect(rolo).connect(fx);s.start()}
-      if(A.state==='suspended')A.resume();this.ajusta()},
+      this.acorda();this.ajusta()},
+    acorda(){if(A&&A.state!=='running')A.resume().catch(()=>{})},
     ajusta(){if(!A)return;const t=A.currentTime;mestre.gain.setTargetAtTime(S.cfg.vol,t,.05);fx.gain.setTargetAtTime(S.cfg.fx?1:0,t,.03);mus.gain.setTargetAtTime(S.cfg.musica?(baixo?.12:.5):0,t,.2)},
     abaixa(b){baixo=b;this.ajusta()},
     rolar(v){if(A)rolo.gain.setTargetAtTime(v*.5,A.currentTime,.08)},
@@ -577,7 +599,7 @@ $('bPassadas').onclick=()=>{passadas();$('dPassadas').showModal()};
 
 /* ---------- apresentação e teclado ---------- */
 const raiz=document.documentElement;
-function show(v){raiz.classList.toggle('show',v);rotulo('bTela',v?'minimize':'maximize',v?'Sair':'Apresentar');$('bTela').setAttribute('aria-label',v?'Sair da apresentação':'Modo apresentação em tela cheia')}
+function show(v){raiz.classList.toggle('show',v);mantemAcesa();rotulo('bTela',v?'minimize':'maximize',v?'Sair':'Apresentar');$('bTela').setAttribute('aria-label',v?'Sair da apresentação':'Modo apresentação em tela cheia')}
 async function apresenta(){
   if(raiz.classList.contains('show')){show(false);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});return}
   show(true);try{await(raiz.requestFullscreen?.()??raiz.webkitRequestFullscreen?.())}catch{toast('Tela cheia bloqueada aqui. Use F11 no navegador.')}
@@ -745,7 +767,7 @@ function inicia(d){
   Promise.all([script('https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js'),document.fonts?.load('70px "Lilita One"').catch(()=>{})]).then(()=>{globo=criaGlobo();if(D)D.t=0;desenhaAuto()}).catch(e=>{console.error(e);$('globo').dataset.sem='O globo 3D não abriu neste aparelho. O sorteio funciona normalmente.';desenhaAuto()});
 }
 window.claude?.hot?.snapshot(()=>({S}));
-window.claude?.use?.('downloads').then(x=>baixar=x);window.claude?.use?.('tts').then(x=>{tts=x;listaVozes()});
+window.claude?.use?.('downloads').then(x=>baixar=x);window.claude?.use?.('tts').then(x=>{tts=x;try{x?.onState?.(e=>ttsEstado=e.state)}catch{}listaVozes()});
 window.claude?.hot?.ready?window.claude.hot.ready(inicia):inicia(window.claude?.hot?.data);
 }
 </script>
