@@ -9,6 +9,31 @@
 <meta property="og:description" content="Globo de bingo digital em 3D, com narração, pedras cantadas, painel de números e temas de festa.">
 <meta name="theme-color" content="#0b1638">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%23e23d4b'/%3E%3Ccircle cx='32' cy='32' r='19' fill='%23fffdf4'/%3E%3Ctext x='32' y='43' font-family='Arial Black,sans-serif' font-weight='900' font-size='30' text-anchor='middle' fill='%2314183a'%3EB%3C/text%3E%3C/svg%3E">
+<script>
+// Google Analytics: só carrega depois que a pessoa aceita. O nome do evento e os apelidos nunca são enviados.
+(()=>{
+  const ID='G-02KCK1XB7F',K='bingo-medicao';let fila=[],pronto=false,escolha=null;
+  try{escolha=localStorage.getItem(K)}catch{}
+  window.dataLayer=window.dataLayer||[];
+  function gtag(){dataLayer.push(arguments)}
+  function carrega(){
+    if(pronto)return;pronto=true;
+    gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted'});
+    gtag('js',new Date());
+    gtag('set',{page_title:'Bingo Digital',page_location:location.origin+location.pathname});
+    gtag('config',ID,{allow_google_signals:false,allow_ad_personalization_signals:false});
+    fila.forEach(([n,p])=>gtag('event',n,p));fila=[];
+    const s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+ID;document.head.append(s);
+  }
+  window.medir=(n,p={})=>{if(escolha==='nao')return;pronto?gtag('event',n,p):fila.push([n,p])};
+  window.medicao={
+    pendente:()=>escolha!=='sim'&&escolha!=='nao',
+    responde(sim){escolha=sim?'sim':'nao';try{localStorage.setItem(K,escolha)}catch{}window['ga-disable-'+ID]=!sim;
+      if(sim)carrega();else{fila=[];document.cookie.split(';').map(c=>c.split('=')[0].trim()).filter(c=>/^_ga/.test(c)).forEach(c=>{for(const d of['',';domain='+location.hostname])document.cookie=c+'=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/'+d})}}
+  };
+  if(escolha==='sim')carrega();
+})();
+</script>
 <meta name="claude:search" content="Painel de sorteio de bingo para TV, projetor ou computador, em português. Um globo metálico 3D gira com as bolas numeradas dentro, revela uma bola e uma voz anuncia a letra, o número e o apelido da pedra cantada. Tem bingo de 75 e de 90, painel de números, histórico, modo automático, modo apresentação, conferência de cartela e PDF. Traz temas de festas, como Natal, aniversário, Páscoa, festa junina e Carnaval, com enfeites. Também chamado de globo de bingo, sorteador de bingo, bingo caller.">
 <style>
 :root{color-scheme:dark;--bg:#0b1638;--luz:#1d3580;--bloco:#101f4c;--linha:#33488c;--ink:#f6f4ea;--fraco:#b3bfe6;--ouro:#ffcb3d;--num:"Lilita One","Arial Black",Impact,sans-serif}
@@ -484,7 +509,7 @@ function cabeNome(){
 let largNome=0;const obNome=new ResizeObserver(()=>{const w=$('nome').clientWidth;if(w!==largNome){largNome=w;cabeNome()}});obNome.observe($('nome'));document.fonts?.ready.then(cabeNome);
 function desenha(){
   const p=S.partida,b=p.bolas,u=b.at(-1),cfg=S.cfg,acabou=b.length>=p.modo;
-  if($('nome').textContent!==p.nome){$('nome').textContent=p.nome;cabeNome()}document.title=p.nome;aplicaTema();$('globo').classList.toggle('ocupado',!!D||acabou);$('globo').title=D||acabou?'':'Clique para sortear';
+  if($('nome').textContent!==p.nome){$('nome').textContent=p.nome;cabeNome()}document.title=window.medir?'Bingo Digital':p.nome;aplicaTema();$('globo').classList.toggle('ocupado',!!D||acabou);$('globo').title=D||acabou?'':'Clique para sortear';
   $('ultimo').classList.toggle('girando',!!D);
   $('rotulo').textContent=D?(pausado?'Globo pausado':'Girando…'):'Último número';
   $('letra').innerHTML=u&&letra(u)?`<span>${letra(u)}</span>`:'';$('letra').style.cssText=u?cor(u):'';$('letra').setAttribute('aria-label',u?'Letra '+letra(u):'');$('letra').hidden=p.modo===90;
@@ -525,7 +550,7 @@ function abreNova(){
 for(const[i,m,c]of[['m75',75,24],['m90',90,15]])$(i).onchange=()=>{$('fCart').value=c;$('fCart').max=m};
 $('dNova').querySelector('form').onsubmit=e=>{e.preventDefault();
   const m=$('m75').checked?75:90,c=Math.max(1,Math.min(m,Math.round(+$('fCart').value)||(m===75?24:15)));
-  S.iniciado=true;S.cfg.pedras=$('pnSim').checked;S.cfg.tema=$('fTema').value;som.liga();$('dNova').close();troca(novaPartida($('fNome').value.trim()||'Bingo Digital',m,c))};
+  S.iniciado=true;S.cfg.pedras=$('pnSim').checked;S.cfg.tema=$('fTema').value;som.liga();$('dNova').close();troca(novaPartida($('fNome').value.trim()||'Bingo Digital',m,c));window.medir?.('partida_iniciada',{modalidade:'1 a '+m,tema:S.cfg.tema})};
 const abreAjustes=()=>{const c=S.cfg;$('aNome').value=S.partida.nome;$('tm-'+(TEMAS[c.tema]?c.tema:'marinho')).checked=true;$(c.enfeites?'eSim':'eNao').checked=true;$('aFrase').value=c.frase;marcaPedras();$('aRitmo').value=c.ritmo;document.querySelectorAll('[name=veloc]').forEach(e=>e.checked=+e.value===c.veloc);$('aGiro').value=c.giro;$('aInt').value=c.intervalo;$('oGiro').textContent=c.giro+' s';$('oInt').textContent=c.intervalo+' s';listaVozes();$('dAjustes').showModal()};
 const liga=(id,k,num)=>$(id).addEventListener('input',e=>{S.cfg[k]=num?+e.target.value:e.target.value;if(id==='aGiro')$('oGiro').textContent=S.cfg.giro+' s';if(id==='aInt')$('oInt').textContent=S.cfg.intervalo+' s';if(id==='vol')som.ajusta();salva()});
 liga('aFrase','frase');liga('aVoz','vozNome');liga('aRitmo','ritmo',1);liga('aGiro','giro',1);liga('aInt','intervalo',1);liga('vol','vol',1);
@@ -533,7 +558,7 @@ $('aNome').oninput=e=>{S.partida.nome=e.target.value.trim()||'Bingo Digital';sal
 {const fs=[['Festas',k=>TEMAS[k].festa],['Cores',k=>!TEMAS[k].festa]];
 $('temas').innerHTML=Object.entries(TEMAS).sort((a,b)=>!!b[1].festa-!!a[1].festa).map(([k,t])=>`<label style='background-image:${t.festa?varal(t):'none'},radial-gradient(ellipse at 50% 40%,${t.luz},${t.bg})'><input type="radio" name="tema" id="tm-${k}" value="${k}">${t.nome}</label>`).join('');
 $('fTema').innerHTML=fs.map(([n,f])=>`<optgroup label="${n}">${Object.keys(TEMAS).filter(f).map(k=>`<option value="${k}">${TEMAS[k].nome}</option>`).join('')}</optgroup>`).join('')}
-document.querySelectorAll('[name=tema]').forEach(r=>r.onchange=()=>{S.cfg.tema=r.value;salva();desenha()});
+document.querySelectorAll('[name=tema]').forEach(r=>r.onchange=()=>{S.cfg.tema=r.value;salva();desenha();window.medir?.('tema_escolhido',{tema:r.value})});
 document.querySelectorAll('[name=enf]').forEach(r=>r.onchange=()=>{S.cfg.enfeites=r.value==='1';ceu.limpa();salva()});
 document.querySelectorAll('[name=veloc]').forEach(e=>e.onchange=()=>{S.cfg.veloc=+e.value;salva()});
 $('aTeste').onclick=()=>anuncia(22);
@@ -550,7 +575,7 @@ document.querySelectorAll('.fecha').forEach(b=>b.addEventListener('click',()=>b.
 $('dNova').addEventListener('cancel',e=>{if(!S.iniciado){S.iniciado=true;salva()}});
 document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const k=b.dataset.c;S.cfg[k]=!S.cfg[k];som.liga();
   if(k==='voz'&&!S.cfg.voz)calar();
-  if(k==='auto'){pausado=D?pausado:false;espera=S.cfg.auto&&!D&&restantes().length?1:null}
+  if(k==='auto'){if(S.cfg.auto)window.medir?.('automatico_ligado');pausado=D?pausado:false;espera=S.cfg.auto&&!D&&restantes().length?1:null}
   if(k==='pedras')toast(S.cfg.pedras?'Pedras cantadas ativadas.':'Pedras cantadas desativadas.');
   salva();desenha()});
 $('bSortear').onclick=sortear;$('globo').onclick=sortear;$('bPausar').onclick=pausar;
@@ -586,6 +611,7 @@ async function pdf(p){
     const nome=(p.nome.normalize('NFD').replace(/[^\w ]/g,'').trim().replace(/ +/g,'-')||'bingo')+'.pdf',blob=d.output('blob');
     if(baixar)await baixar.save({filename:nome,data:blob});
     else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;a.click()}
+    window.medir?.('pdf_baixado');
   }catch(e){toast('O PDF não foi baixado. Use copiar para levar os números.')}
 }
 $('bCopiar').onclick=()=>copia(S.partida);$('bPdf').onclick=()=>pdf(S.partida);
@@ -769,6 +795,24 @@ function inicia(d){
 window.claude?.hot?.snapshot(()=>({S}));
 window.claude?.use?.('downloads').then(x=>baixar=x);window.claude?.use?.('tts').then(x=>{tts=x;try{x?.onState?.(e=>ttsEstado=e.state)}catch{}listaVozes()});
 window.claude?.hot?.ready?window.claude.hot.ready(inicia):inicia(window.claude?.hot?.data);
+}
+</script>
+<style>
+#cookies{position:fixed;z-index:6;top:72px;left:50%;transform:translateX(-50%);width:min(620px,calc(100vw - 24px));background:var(--ink);color:#14183a;border-radius:16px;padding:14px 16px;display:flex;gap:12px 18px;align-items:center;font-size:15px;line-height:1.35;box-shadow:0 10px 30px #0007}
+#cookies p{flex:1 1 280px}#cookies div{display:flex;gap:8px;flex:0 0 auto}
+#cookies button{background:#14183a;color:#fff;min-width:96px}#cookies :focus-visible{outline-color:#2f7de0}
+.show #cookies,.show #bCookies{display:none}
+#bCookies{background:none;min-height:0;padding:6px 2px;margin-left:10px;font-weight:400;text-decoration:underline;text-underline-offset:3px;color:inherit}
+@media(max-width:640px){#cookies{flex-wrap:wrap;top:64px}#cookies div{flex:1 1 100%}#cookies button{flex:1}}
+</style>
+<div id="cookies" role="region" aria-label="Aviso de cookies" hidden><p><strong>Podemos contar o seu acesso?</strong> Usamos cookies do Google Analytics para saber quantas pessoas usam o bingo. O nome do seu evento não é enviado.</p><div><button id="ckNao">Recusar</button><button id="ckSim">Aceitar</button></div></div>
+<script>
+{
+  const c=document.getElementById('cookies'),b=document.createElement('button');
+  b.id='bCookies';b.textContent='Cookies';b.onclick=()=>c.hidden=false;document.getElementById('credito').append(b);
+  c.hidden=!medicao.pendente();
+  document.getElementById('ckSim').onclick=()=>{medicao.responde(true);c.hidden=true};
+  document.getElementById('ckNao').onclick=()=>{medicao.responde(false);c.hidden=true};
 }
 </script>
 </body></html>

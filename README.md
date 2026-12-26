@@ -28,6 +28,10 @@ Abra o site, escolha o tema e a modalidade e clique em **Iniciar partida**.
 
 As partidas ficam salvas apenas no navegador em que foram feitas. A página precisa de internet para carregar o globo, as fontes e o gerador de PDF. A voz padrão da narração é a "Google português do Brasil", disponível no Chrome para computador; nos outros navegadores, o bingo usa a melhor voz em português do aparelho.
 
+## Medição de acessos
+
+O site usa o Google Analytics apenas depois que a pessoa aceita o aviso de cookies. São medidos os acessos, as partidas iniciadas (modalidade e tema), a escolha de tema, o uso do automático e os PDFs baixados. O nome do evento e os apelidos editados não são enviados. A escolha pode ser mudada em **Cookies**, no rodapé.
+
 ## Desenvolvimento
 
 O site inteiro está em `index.html`, sem etapa de build. Para rodar localmente:
